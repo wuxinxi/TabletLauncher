@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="12dp"
+    android:background="@drawable/bg_menu_button"
+    android:layout_marginBottom="8dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvBlacklistName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:text="应用名称" />
+
+        <TextView
+            android:id="@+id/tvBlacklistPkg"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="#94A3B8"
+            android:textSize="12sp"
+            android:text="com.example.app" />
+    </LinearLayout>
+
+    <Button
+        android:id="@+id/btnDeleteBlacklist"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:backgroundTint="#EF4444"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
+        android:text="移除" />
+
+</LinearLayout>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#121212" />
+    <title>局域网极速闪传</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>局域网极速闪传</h1>
+            <p>管理这台设备上的本地媒体文件</p>
+        </div>
+        
+        <div class="tabs">
+            <div class="tab active" id="tabUploadBtn">📤 极速上传</div>
+            <div class="tab" id="tabManageBtn">🖼️ 媒体图库</div>
+        </div>
+
+        <div class="tab-content active" id="tabUpload">
+            <div class="dropzone" id="dropzone">
+                <div class="dropzone-icon">⚡</div>
+                <div class="dropzone-text">
+                    <strong>点击或拖拽文件到这里上传</strong>
+                    <span>支持 .jpg, .png, .mp4, .mkv 等媒体格式</span>
+                </div>
+                <input type="file" id="fileInput" multiple accept=".mp4,.mkv,.avi,.jpg,.jpeg,.png,.gif" />
+            </div>
+            <div class="upload-list" id="uploadList"></div>
+        </div>
+        
+        <div class="tab-content" id="tabManage">
+            <div class="gallery-grid" id="fileList">
+                <div class="empty-state">加载中...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal">
+            <div class="modal-title">确认删除文件？</div>
+            <div class="modal-desc" id="modalFileName">文件名</div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeModal()">取消</button>
+                <button class="btn-confirm" id="btnConfirmDelete">永久删除</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

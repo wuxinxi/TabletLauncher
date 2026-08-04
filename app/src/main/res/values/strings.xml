@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Launcher</string>
+    <string name="accessibility_service_description">全局拦截物理旋钮事件，提供无缝滚动、焦点导航及高级系统音量中枢控制。</string>
+</resources>
