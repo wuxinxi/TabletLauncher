@@ -19,6 +19,12 @@
             loadFiles();
         };
 
+        // 文件名来自用户，拼接到 HTML 前必须转义
+        function escapeHtml(text) {
+            const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+            return String(text).replace(/[&<>"']/g, c => map[c]);
+        }
+
         // Upload Logic
         const dropzone = document.getElementById('dropzone');
         const fileInput = document.getElementById('fileInput');
@@ -54,7 +60,7 @@
             const itemHtml = `
                 <div class="item" id="${id}">
                     <div class="item-info">
-                        <div class="item-name">${file.name}</div>
+                        <div class="item-name">${escapeHtml(file.name)}</div>
                         <div class="item-status" id="status-${id}">准备上传...</div>
                         <div class="progress-bar">
                             <div class="progress-fill" id="progress-${id}"></div>
@@ -80,7 +86,7 @@
 
             xhr.onload = () => {
                 if (xhr.status === 200) {
-                    statusEl.innerText = '✅ 上传成功并已同步至媒体图库';
+                    statusEl.innerText = '✅ 上传成功，可在文件管理中查看';
                     statusEl.classList.add('success');
                     progressEl.style.width = '100%';
                     progressEl.style.background = '#00e676';
@@ -108,18 +114,23 @@
         const fileList = document.getElementById('fileList');
         let currentFiles = [];
         
-        function getThumbHtml(name, url) {
-            const lower = name.toLowerCase();
-            const isImage = lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.png') || lower.endsWith('.gif');
-            const isVideo = lower.endsWith('.mp4') || lower.endsWith('.mkv') || lower.endsWith('.avi');
-            
-            if (isImage) {
+        const typeIcons = { video: '🎬', image: '🖼️', audio: '🎵', document: '📄', other: '📦' };
+
+        function getThumbHtml(file) {
+            const url = escapeHtml(file.url);
+            if (file.type === 'image') {
                 return `<img src="${url}" loading="lazy" />`;
-            } else if (isVideo) {
-                return `<video src="${url}" preload="metadata"></video><div class="file-icon" style="position:absolute;z-index:1;">▶</div>`;
-            } else {
-                return `<div class="file-icon">📄</div>`;
             }
+            if (file.type === 'video') {
+                return `<video src="${url}" preload="metadata"></video><div class="file-icon" style="position:absolute;z-index:1;">▶</div>`;
+            }
+            return `<div class="file-icon">${typeIcons[file.type] || typeIcons.other}</div>`;
+        }
+
+        function formatSize(bytes) {
+            if (bytes < 1024) return `${bytes} B`;
+            if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+            return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
         }
         
         function loadFiles() {
@@ -137,81 +148,73 @@
         
         function renderGallery() {
             if (currentFiles.length === 0) {
-                fileList.innerHTML = '<div class="empty-state">设备图库中暂无本地文件</div>';
+                fileList.innerHTML = '<div class="empty-state">设备中暂无已上传的文件</div>';
                 return;
             }
             
-            let html = '';
-            currentFiles.forEach(file => {
-                const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-                // Safe encoding for IDs and parameters
-                const encodedName = encodeURIComponent(file.name);
-                const escapedName = file.name.replace(/'/g, "\\'").replace(/"/g, "&quot;");
-                
-                html += `
-                    <div class="gallery-card" id="card-${encodedName}">
+            fileList.innerHTML = currentFiles.map((file, index) => {
+                const name = escapeHtml(file.name);
+                const url = escapeHtml(file.url);
+                const previewBtn = file.previewable
+                    ? `<a href="${url}" target="_blank" class="btn-preview">完整预览</a>`
+                    : '';
+                return `
+                    <div class="gallery-card">
                         <div class="gallery-thumb">
-                            ${getThumbHtml(file.name, file.url)}
+                            ${getThumbHtml(file)}
                             <div class="gallery-overlay">
-                                <a href="${file.url}" target="_blank" class="btn-preview">完整预览</a>
+                                ${previewBtn}
+                                <a href="${url}" download="${name}" class="btn-preview">下载</a>
                             </div>
                         </div>
                         <div class="gallery-info">
-                            <div class="gallery-name" title="${file.name}">${file.name}</div>
+                            <div class="gallery-name" title="${name}">${name}</div>
                             <div class="gallery-meta">
-                                <span>${sizeMb} MB</span>
-                                <button class="btn-delete-icon" onclick="openDeleteModal('${encodedName}', '${escapedName}')" title="删除">🗑️</button>
+                                <span>${formatSize(file.size)}</span>
+                                <button class="btn-delete-icon" data-index="${index}" title="删除">🗑️</button>
                             </div>
                         </div>
                     </div>
                 `;
-            });
-            fileList.innerHTML = html;
+            }).join('');
         }
+
+        fileList.addEventListener('click', (e) => {
+            const button = e.target.closest('.btn-delete-icon');
+            if (button) openDeleteModal(currentFiles[Number(button.dataset.index)]);
+        });
         
         // Custom Delete Modal Logic
         const modal = document.getElementById('confirmModal');
         const modalFileName = document.getElementById('modalFileName');
         const btnConfirmDelete = document.getElementById('btnConfirmDelete');
         
-        let pendingDeleteName = null;
-        let pendingDeleteEncoded = null;
+        let pendingDelete = null;
         
-        window.openDeleteModal = function(encodedName, name) {
-            pendingDeleteEncoded = encodedName;
-            pendingDeleteName = name;
-            modalFileName.innerText = name;
+        function openDeleteModal(file) {
+            pendingDelete = file;
+            modalFileName.innerText = file.name;
             modal.classList.add('show');
-        };
+        }
         
         window.closeModal = function() {
             modal.classList.remove('show');
-            pendingDeleteEncoded = null;
-            pendingDeleteName = null;
+            pendingDelete = null;
         };
         
         btnConfirmDelete.onclick = function() {
-            if (!pendingDeleteEncoded) return;
-            const targetId = 'card-' + pendingDeleteEncoded;
-            const targetEncoded = pendingDeleteEncoded;
+            if (!pendingDelete) return;
+            const target = pendingDelete;
             
             // Close modal immediately for snappy UI
             closeModal();
             
-            fetch('/api/delete?name=' + targetEncoded, { method: 'POST' })
+            const query = `dir=${encodeURIComponent(target.dir)}&name=${encodeURIComponent(target.name)}`;
+            fetch('/api/delete?' + query, { method: 'POST' })
                 .then(res => {
                     if (res.ok) {
-                        // Remove from DOM safely
-                        const el = document.getElementById(targetId);
-                        if (el) el.remove();
-                        
-                        // Update currentFiles array
-                        currentFiles = currentFiles.filter(f => encodeURIComponent(f.name) !== targetEncoded);
-                        
-                        // Check if empty
-                        if (currentFiles.length === 0) {
-                            fileList.innerHTML = '<div class="empty-state">设备图库中暂无本地文件</div>';
-                        }
+                        currentFiles = currentFiles.filter(f => f.dir !== target.dir || f.name !== target.name);
+                        renderGallery();
                     } else {
                         alert('文件删除失败或已被移除');
                     }
