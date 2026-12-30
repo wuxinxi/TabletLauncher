@@ -2,11 +2,22 @@ package cn.xxstudy.launcher.data.repository
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
+import android.os.Handler
+import android.os.Looper
+import android.os.UserHandle
 import cn.xxstudy.launcher.data.db.AppDatabase
 import cn.xxstudy.launcher.data.db.entity.AppOrderEntity
 import cn.xxstudy.launcher.data.model.AppInfo
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
 
 class AppRepository(private val context: Context) {
@@ -15,6 +26,40 @@ class AppRepository(private val context: Context) {
     private val appOrderDao = db.appOrderDao()
     private val hiddenAppDao = db.hiddenAppDao()
     private val settingsRepository = cn.xxstudy.launcher.data.repository.SettingsRepository(context)
+
+    /** 桌面应用列表需要重新加载时发出通知：应用安装、卸载、更新、启停，或隐藏名单变化 */
+    fun observeAppListChanges(): Flow<Unit> = merge(
+        observePackageChanges(),
+        // Room 订阅后会立即发出当前值，跳过它，只关心后续变化
+        hiddenAppDao.getAllHiddenApps().drop(1).map { }
+    ).conflate()
+
+    private fun observePackageChanges(): Flow<Unit> = callbackFlow {
+        val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+        val callback = object : LauncherApps.Callback() {
+            override fun onPackageAdded(packageName: String, user: UserHandle) {
+                trySend(Unit)
+            }
+
+            override fun onPackageRemoved(packageName: String, user: UserHandle) {
+                trySend(Unit)
+            }
+
+            override fun onPackageChanged(packageName: String, user: UserHandle) {
+                trySend(Unit)
+            }
+
+            override fun onPackagesAvailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) {
+                trySend(Unit)
+            }
+
+            override fun onPackagesUnavailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) {
+                trySend(Unit)
+            }
+        }
+        launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
+        awaitClose { launcherApps.unregisterCallback(callback) }
+    }
 
     suspend fun getInstalledApps(): List<AppInfo> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
