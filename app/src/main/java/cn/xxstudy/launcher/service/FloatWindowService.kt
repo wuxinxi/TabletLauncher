@@ -16,6 +16,7 @@ import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 import cn.xxstudy.launcher.R
 import cn.xxstudy.launcher.data.repository.SettingsRepository
+import cn.xxstudy.launcher.server.LanServerManager
 import cn.xxstudy.launcher.ui.floatball.FloatBallView
 import cn.xxstudy.launcher.ui.floatball.FloatMenuView
 import cn.xxstudy.launcher.ui.settings.SettingsActivity
@@ -81,6 +82,7 @@ class FloatWindowService : Service() {
 
 
         fullscreenDetector.startDetection()
+        restoreLanServerIfNeeded()
 
         // Seed default video blacklist on first run (no-op after first launch)
         serviceScope.launch(Dispatchers.IO) {
@@ -216,11 +218,20 @@ class FloatWindowService : Service() {
         }
     }
 
+    private fun restoreLanServerIfNeeded() {
+        val running = LanServerManager.syncWithPreference(this, settingsRepository.lanServerEnabled)
+        if (settingsRepository.lanServerEnabled && !running) {
+            settingsRepository.lanServerEnabled = false
+        }
+    }
+
     private fun showMenu() {
         if (isMenuShowing || floatMenuView == null) return
         try {
+            restoreLanServerIfNeeded()
             windowManager.addView(floatMenuView, menuParams)
             isMenuShowing = true
+            floatMenuView?.refreshToggleUi()
             floatMenuView?.startAutoDismissTimer()
             floatBallView?.restoreActiveState()
         } catch (e: Exception) {

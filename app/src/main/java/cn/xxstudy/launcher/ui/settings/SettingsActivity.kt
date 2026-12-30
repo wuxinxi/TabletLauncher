@@ -10,8 +10,10 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import cn.xxstudy.launcher.databinding.ActivitySettingsBinding
+import cn.xxstudy.launcher.server.LanServerManager
 import cn.xxstudy.launcher.service.FloatWindowService
 import cn.xxstudy.launcher.ui.hiddenapps.HiddenAppsActivity
+import cn.xxstudy.launcher.utils.LEDManager
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -20,6 +22,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySettingsBinding
     private val viewModel: SettingsViewModel by viewModels()
     private lateinit var adapter: BlacklistAdapter
+    private var syncingLanSwitch = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -120,22 +123,14 @@ class SettingsActivity : AppCompatActivity() {
             viewModel.ledAppSync = isChecked
         }
         
-        binding.switchLanServer.isChecked = viewModel.lanServerEnabled
-        updateLanServerIpDisplay(viewModel.lanServerEnabled)
         binding.llLanServer.setOnClickListener {
             binding.switchLanServer.toggle()
         }
         binding.switchLanServer.setOnCheckedChangeListener { _, isChecked ->
-            viewModel.lanServerEnabled = isChecked
-            updateLanServerIpDisplay(isChecked)
-            if (isChecked) {
-                cn.xxstudy.launcher.server.LanServerManager.startServer(this)
-                // Flash Blue to indicate server started
-                cn.xxstudy.launcher.utils.LEDManager.playAppLaunch("settings")
-            } else {
-                cn.xxstudy.launcher.server.LanServerManager.stopServer()
-            }
+            if (syncingLanSwitch) return@setOnCheckedChangeListener
+            applyLanServerDesiredState(isChecked, fromUser = true)
         }
+        refreshLanServerUi()
 
         binding.btnAddBlacklist.setOnClickListener {
             val pkg = binding.etPackageName.text.toString().trim()
@@ -157,10 +152,38 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
     
+    override fun onResume() {
+        super.onResume()
+        refreshLanServerUi()
+    }
+
+    private fun applyLanServerDesiredState(desiredEnabled: Boolean, fromUser: Boolean) {
+        val running = LanServerManager.syncWithPreference(this, desiredEnabled)
+        viewModel.lanServerEnabled = running
+        if (fromUser) {
+            if (desiredEnabled && !running) {
+                Toast.makeText(this, "局域网闪传启动失败", Toast.LENGTH_SHORT).show()
+            } else if (running) {
+                LEDManager.playAppLaunch("settings")
+            }
+        }
+        renderLanServerUi(running)
+    }
+
+    private fun refreshLanServerUi() {
+        applyLanServerDesiredState(viewModel.lanServerEnabled, fromUser = false)
+    }
+
+    private fun renderLanServerUi(running: Boolean) {
+        syncingLanSwitch = true
+        binding.switchLanServer.isChecked = running
+        syncingLanSwitch = false
+        updateLanServerIpDisplay(running)
+    }
+
     private fun updateLanServerIpDisplay(enabled: Boolean) {
         if (enabled) {
-            val ip = cn.xxstudy.launcher.server.LanServerManager.getLocalIpAddress(this)
-            binding.tvLanServerIp.text = "浏览器请访问: http://$ip:8080"
+            binding.tvLanServerIp.text = LanServerManager.buildAccessHint(this)
             binding.tvLanServerIp.setTextColor(android.graphics.Color.parseColor("#00e5ff"))
         } else {
             binding.tvLanServerIp.text = "允许在同一局域网下的电脑直接上传文件"
@@ -175,15 +198,6 @@ class SettingsActivity : AppCompatActivity() {
                     adapter.submitList(list)
                 }
             }
-        }
-    }
-    
-    override fun onDestroy() {
-        super.onDestroy()
-        // Ensure LAN server shuts down when leaving settings
-        if (cn.xxstudy.launcher.server.LanServerManager.isServerRunning()) {
-            cn.xxstudy.launcher.server.LanServerManager.stopServer()
-            viewModel.lanServerEnabled = false
         }
     }
 }

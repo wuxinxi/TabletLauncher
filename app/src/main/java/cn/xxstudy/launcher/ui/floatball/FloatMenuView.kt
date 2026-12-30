@@ -219,18 +219,23 @@ class FloatMenuView @JvmOverloads constructor(
     }
 
     private fun toggleLanServer() {
-        val isEnabled = LanServerManager.isServerRunning()
-        if (isEnabled) {
-            LanServerManager.stopServer()
-            settingsRepository.lanServerEnabled = false
-            Toast.makeText(context, "已关闭局域网闪传", Toast.LENGTH_SHORT).show()
+        val shouldEnable = !LanServerManager.isServerRunning()
+        val running = LanServerManager.syncWithPreference(context, shouldEnable)
+        settingsRepository.lanServerEnabled = running
+        if (shouldEnable) {
+            if (running) {
+                Toast.makeText(context, "闪传已开启（${LanServerManager.buildAccessHint(context)}）", Toast.LENGTH_LONG).show()
+                LEDManager.playAppLaunch("settings")
+            } else {
+                Toast.makeText(context, "局域网闪传启动失败", Toast.LENGTH_SHORT).show()
+            }
         } else {
-            LanServerManager.startServer(context)
-            settingsRepository.lanServerEnabled = true
-            val ip = LanServerManager.getLocalIpAddress(context)
-            Toast.makeText(context, "闪传已开启 ($ip:8080)", Toast.LENGTH_LONG).show()
-            LEDManager.playAppLaunch("settings")
+            Toast.makeText(context, "已关闭局域网闪传", Toast.LENGTH_SHORT).show()
         }
+        updateToggleUI()
+    }
+
+    fun refreshToggleUi() {
         updateToggleUI()
     }
 
@@ -274,7 +279,7 @@ class FloatMenuView @JvmOverloads constructor(
             binding.btnToggleBluetooth.setBackgroundResource(R.drawable.bg_menu_card)
         }
 
-        // LAN Server Toggle UI
+        // 打开菜单时按真实运行态刷新，避免服务被外部拉起或停止后按钮仍显示旧状态
         if (LanServerManager.isServerRunning()) {
             binding.btnToggleLan.setBackgroundResource(0) // Remove any wrapper background
             binding.ivLanIcon.setBackgroundResource(R.drawable.bg_circle_button_active)
@@ -299,6 +304,11 @@ class FloatMenuView @JvmOverloads constructor(
 
     private fun resetAutoDismissTimer() {
         startAutoDismissTimer()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        updateToggleUI()
     }
 
     override fun onDetachedFromWindow() {
