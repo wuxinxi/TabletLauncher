@@ -35,10 +35,16 @@ class BlacklistAdapter(
         fun bind(entity: BlacklistEntity) {
             binding.tvBlacklistName.text = entity.appName
             binding.tvBlacklistPkg.text = entity.packageName
-
+            binding.ivBlacklistIcon.setImageDrawable(loadIcon(entity.packageName))
             binding.btnDeleteBlacklist.setOnClickListener {
                 onDeleteClickListener(entity)
             }
+        }
+
+        private fun loadIcon(packageName: String) = try {
+            binding.root.context.packageManager.getApplicationIcon(packageName)
+        } catch (e: Exception) {
+            binding.root.context.getDrawable(android.R.drawable.sym_def_app_icon)
         }
     }
 }

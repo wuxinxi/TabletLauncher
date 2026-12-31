@@ -53,6 +53,7 @@ class LauncherActivity : AppCompatActivity() {
         FloatWindowService.startService(this)
         
         SystemStatusManager.init(this.applicationContext)
+        cn.xxstudy.launcher.utils.VendorLedGuard.init(this.applicationContext)
         
         // Initial load of apps
         viewModel.loadInstalledApps()

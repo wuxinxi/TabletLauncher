@@ -24,6 +24,17 @@
             xmlns:app="http://schemas.android.com/apk/res-auto" />
 
         <TextView
+            android:id="@+id/tvBarTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:textColor="#F8FAFC"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            tools:text="桌面设置" />
+
+        <TextView
             android:id="@+id/tvClock"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

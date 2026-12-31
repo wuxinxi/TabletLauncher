@@ -2,11 +2,15 @@ package cn.xxstudy.launcher.utils
 
 import android.util.Log
 import kotlinx.coroutines.*
+import java.io.File
 import java.io.FileOutputStream
 
 object LEDManager {
     private const val TAG = "LEDManager"
     private const val LED_DEV = "/sys/bus/platform/drivers/led_key/brightness"
+    // 灯带共 12 颗灯，驱动一次接收 12 组 RGB。
+    private const val LED_COUNT = 12
+    private const val RECLAIM_INTERVAL_MS = 20L
 
     data class LEDColor(val r: Int, val g: Int, val b: Int) {
         override fun toString() = "$r $g $b"
@@ -25,11 +29,14 @@ object LEDManager {
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var currentJob: Job? = null
+    private var reclaimJob: Job? = null
+    private val writeLock = Any()
     
     var isEnabled: Boolean = true
     var idleMode: Int = 2 // 0: OFF, 1: BREATHING, 2: CYBERPUNK_FLOW
     var interactionMode: Int = 1 // 0: OFF, 1: SMOOTH_WAKE
     var appSync: Boolean = true
+    var onForeignLedWrite: (() -> Unit)? = null
     
     // Track the current color to avoid redundant IO writes which cause flickering
     private var currentColorValue = COLOR_BLACK
@@ -47,16 +54,53 @@ object LEDManager {
         }
     }
 
-    private fun writeColor(color: LEDColor) {
-        if (!isEnabled) return
-        if (currentColorValue == color) return // Skip redundant writes
-        try {
-            FileOutputStream(LED_DEV).use {
-                it.write(color.toString().toByteArray())
+    internal fun frameOf(color: LEDColor): String {
+        return buildString {
+            repeat(LED_COUNT) {
+                append(color.r).append(' ').append(color.g).append(' ').append(color.b).append(' ')
             }
-            currentColorValue = color
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to write LED color: $color to $LED_DEV", e)
+        }
+    }
+
+    private fun writeColor(color: LEDColor, force: Boolean = false) {
+        if (!isEnabled) return
+        synchronized(writeLock) {
+            if (!force && currentColorValue == color) return // Skip redundant writes
+            try {
+                FileOutputStream(LED_DEV).use {
+                    it.write(frameOf(color).toByteArray())
+                }
+                currentColorValue = color
+                ensureReclaimLoop()
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to write LED color: $color to $LED_DEV", e)
+            }
+        }
+    }
+
+    private fun ensureReclaimLoop() {
+        if (reclaimJob?.isActive == true) return
+        reclaimJob = scope.launch {
+            while (isActive) {
+                delay(RECLAIM_INTERVAL_MS)
+                if (!isEnabled) continue
+                val expected = currentColorValue
+                val shown = readShownColor() ?: continue
+                if (shown != expected) {
+                    writeColor(expected, force = true)
+                    onForeignLedWrite?.invoke()
+                }
+            }
+        }
+    }
+
+    private fun readShownColor(): LEDColor? {
+        return try {
+            val parts = File(LED_DEV).readText().trim().split(Regex("\\s+"))
+            if (parts.size < 3) return null
+            LEDColor(parts[0].toInt(), parts[1].toInt(), parts[2].toInt())
+        } catch (_: Exception) {
+            null
         }
     }
     
@@ -134,12 +178,8 @@ object LEDManager {
      * Updates the global battery state to determine what the LED should do when idle.
      */
     fun updateBatteryState(isCharging: Boolean, isFull: Boolean, isLow: Boolean) {
-        val newState = when {
-            isFull -> IdleState.FULLY_CHARGED
-            isCharging -> IdleState.CHARGING
-            isLow -> IdleState.LOW_BATTERY
-            else -> IdleState.NORMAL
-        }
+        // 低电量时闪红提醒；其余时间播放用户选择的待机光效。
+        val newState = if (isLow) IdleState.LOW_BATTERY else IdleState.NORMAL
         if (currentIdleState != newState) {
             currentIdleState = newState
             setIdle()

@@ -6,5 +6,6 @@
             <enum name="back" value="1" />
             <enum name="clock" value="2" />
         </attr>
+        <attr name="barTitle" format="string" />
     </declare-styleable>
 </resources>

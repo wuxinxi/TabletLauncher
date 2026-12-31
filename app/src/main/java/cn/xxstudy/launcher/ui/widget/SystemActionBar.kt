@@ -26,6 +26,7 @@ class SystemActionBar @JvmOverloads constructor(
     private val viewScope = CoroutineScope(Dispatchers.Main + Job())
 
     private val btnBack: ImageButton
+    private val tvBarTitle: TextView
     private val tvClock: TextView
     private val ivBluetooth: ImageView
     private val wifiView: WifiSignalView
@@ -38,6 +39,7 @@ class SystemActionBar @JvmOverloads constructor(
         LayoutInflater.from(context).inflate(R.layout.view_system_action_bar, this, true)
 
         btnBack = findViewById(R.id.btnBack)
+        tvBarTitle = findViewById(R.id.tvBarTitle)
         tvClock = findViewById(R.id.tvClock)
         ivBluetooth = findViewById(R.id.ivBluetooth)
         wifiView = findViewById(R.id.wifiView)
@@ -54,6 +56,11 @@ class SystemActionBar @JvmOverloads constructor(
                 when (leftAction) {
                     1 -> btnBack.visibility = View.VISIBLE
                     2 -> tvClock.visibility = View.VISIBLE
+                }
+                val title = getString(R.styleable.SystemActionBar_barTitle)
+                if (!title.isNullOrBlank()) {
+                    tvBarTitle.text = title
+                    tvBarTitle.visibility = View.VISIBLE
                 }
             } finally {
                 recycle()

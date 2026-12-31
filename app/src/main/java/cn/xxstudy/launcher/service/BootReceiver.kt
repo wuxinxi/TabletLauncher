@@ -9,6 +9,7 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
             // Start the FloatWindowService when device boots
             FloatWindowService.startService(context)
+            cn.xxstudy.launcher.utils.VendorLedGuard.init(context)
         }
     }
 }
