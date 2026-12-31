@@ -12,6 +12,8 @@ import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
+import androidx.core.content.ContextCompat
+import cn.xxstudy.launcher.R
 
 class FlipNumberView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
@@ -22,12 +24,12 @@ class FlipNumberView @JvmOverloads constructor(
     }
     
     private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#0F172A") // Background color to simulate physical gap
+        color = ContextCompat.getColor(context, R.color.settings_bg)
         strokeWidth = 4f * context.resources.displayMetrics.density
     }
 
     private val bgPaint = Paint().apply {
-        color = Color.parseColor("#0F172A") // Match activity background to act as solid card
+        color = ContextCompat.getColor(context, R.color.settings_bg)
         style = Paint.Style.FILL
     }
 
@@ -54,7 +56,10 @@ class FlipNumberView @JvmOverloads constructor(
             
             val tSize = typedArray.getDimension(attrsArray.indexOf(android.R.attr.textSize), 100f)
             textPaint.textSize = tSize
-            textPaint.color = typedArray.getColor(attrsArray.indexOf(android.R.attr.textColor), Color.WHITE)
+            textPaint.color = typedArray.getColor(
+                attrsArray.indexOf(android.R.attr.textColor),
+                ContextCompat.getColor(context, R.color.launcher_clock)
+            )
             
             val fFamily = typedArray.getString(attrsArray.indexOf(android.R.attr.fontFamily))
             if (fFamily != null) {

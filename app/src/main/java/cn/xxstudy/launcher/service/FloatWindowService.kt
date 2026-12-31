@@ -1,5 +1,8 @@
 package cn.xxstudy.launcher.service
 
+import android.app.Activity
+import android.app.ActivityManager
+import android.app.Application
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -9,6 +12,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.os.Build
+import android.os.Bundle
 import android.os.IBinder
 import android.view.Gravity
 import android.view.View
@@ -19,9 +23,13 @@ import cn.xxstudy.launcher.data.repository.SettingsRepository
 import cn.xxstudy.launcher.server.LanServerManager
 import cn.xxstudy.launcher.ui.floatball.FloatBallView
 import cn.xxstudy.launcher.ui.floatball.FloatMenuView
-import cn.xxstudy.launcher.ui.settings.SettingsActivity
+import cn.xxstudy.launcher.ui.gesture.EdgeBackGestureView
+import cn.xxstudy.launcher.ui.gesture.EdgeBackIndicatorView
+import cn.xxstudy.launcher.ui.launcher.LauncherActivity
 import cn.xxstudy.launcher.utils.FullscreenDetector
+import cn.xxstudy.launcher.utils.KeySimulator
 import cn.xxstudy.launcher.utils.SystemStatusManager
+import cn.xxstudy.launcher.utils.ThemeController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -37,22 +45,75 @@ class FloatWindowService : Service() {
 
     private var floatBallView: FloatBallView? = null
     private var floatMenuView: FloatMenuView? = null
+    private var leftEdgeView: EdgeBackGestureView? = null
+    private var rightEdgeView: EdgeBackGestureView? = null
+    private var edgeIndicatorView: EdgeBackIndicatorView? = null
 
     private lateinit var ballParams: WindowManager.LayoutParams
     private lateinit var menuParams: WindowManager.LayoutParams
+    private lateinit var leftEdgeParams: WindowManager.LayoutParams
+    private lateinit var rightEdgeParams: WindowManager.LayoutParams
+    private lateinit var indicatorParams: WindowManager.LayoutParams
 
     private var isMenuShowing = false
     private var isTempHidden = false
+    private var launcherForeground = true
+    private var overlayWindowType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
 
     private val serviceJob = Job()
     private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
 
+    private val activityLifecycleCallbacks = object : Application.ActivityLifecycleCallbacks {
+        override fun onActivityResumed(activity: Activity) {
+            launcherForeground = activity is LauncherActivity
+            refreshEdgeGestureWindows()
+        }
+
+        override fun onActivityPaused(activity: Activity) {
+            if (activity is LauncherActivity) {
+                launcherForeground = false
+                refreshEdgeGestureWindows()
+            }
+        }
+
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+        override fun onActivityStarted(activity: Activity) {}
+        override fun onActivityStopped(activity: Activity) {}
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+        override fun onActivityDestroyed(activity: Activity) {}
+    }
+
     companion object {
         private const val CHANNEL_ID = "float_ball_service_channel"
         private const val NOTIFICATION_ID = 1001
+        const val ACTION_TOGGLE_MENU = "ACTION_TOGGLE_MENU"
+        const val ACTION_REFRESH_OVERLAYS = "ACTION_REFRESH_OVERLAYS"
+        const val ACTION_APPLY_THEME = "ACTION_APPLY_THEME"
 
         fun startService(context: Context) {
             val intent = Intent(context, FloatWindowService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(intent)
+            } else {
+                context.startService(intent)
+            }
+        }
+
+        fun refreshOverlays(context: Context) {
+            val intent = Intent(context, FloatWindowService::class.java).apply {
+                action = ACTION_REFRESH_OVERLAYS
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(intent)
+            } else {
+                context.startService(intent)
+            }
+        }
+
+        fun applyTheme(context: Context) {
+            val intent = Intent(context, FloatWindowService::class.java).apply {
+                action = ACTION_APPLY_THEME
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent)
             } else {
@@ -74,12 +135,13 @@ class FloatWindowService : Service() {
         settingsRepository = SettingsRepository(this)
         SystemStatusManager.init(this)
         fullscreenDetector = FullscreenDetector(this, settingsRepository)
+        application.registerActivityLifecycleCallbacks(activityLifecycleCallbacks)
 
         startForegroundNotification()
         initWindowParams()
+        launcherForeground = isLauncherOnTop()
         createViews()
         observeStatusAndState()
-
 
         fullscreenDetector.startDetection()
         restoreLanServerIfNeeded()
@@ -88,13 +150,13 @@ class FloatWindowService : Service() {
         serviceScope.launch(Dispatchers.IO) {
             settingsRepository.seedDefaultBlacklistIfNeeded()
         }
-
     }
-    
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val action = intent?.action
-        when (action) {
-            "ACTION_TOGGLE_MENU" -> toggleMenu()
+        when (intent?.action) {
+            ACTION_TOGGLE_MENU -> toggleMenu()
+            ACTION_REFRESH_OVERLAYS -> refreshOverlays()
+            ACTION_APPLY_THEME -> recreateThemedOverlays()
         }
         return super.onStartCommand(intent, flags, startId)
     }
@@ -121,7 +183,7 @@ class FloatWindowService : Service() {
     }
 
     private fun initWindowParams() {
-        val windowType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        overlayWindowType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         } else {
             @Suppress("DEPRECATION")
@@ -132,7 +194,7 @@ class FloatWindowService : Service() {
         ballParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
-            windowType,
+            overlayWindowType,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
@@ -146,7 +208,7 @@ class FloatWindowService : Service() {
         menuParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
-            windowType,
+            overlayWindowType,
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                     WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
                     WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
@@ -154,25 +216,62 @@ class FloatWindowService : Service() {
         ).apply {
             gravity = Gravity.CENTER
         }
+
+        val edgeWidth = (24 * resources.displayMetrics.density).toInt()
+        val screenHeight = resources.displayMetrics.heightPixels
+        leftEdgeParams = createEdgeParams(edgeWidth, screenHeight, Gravity.TOP or Gravity.START)
+        rightEdgeParams = createEdgeParams(edgeWidth, screenHeight, Gravity.TOP or Gravity.END)
+
+        indicatorParams = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            overlayWindowType,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+        }
+    }
+
+    private fun createEdgeParams(
+        width: Int,
+        height: Int,
+        gravity: Int
+    ): WindowManager.LayoutParams {
+        return WindowManager.LayoutParams(
+            width,
+            height,
+            overlayWindowType,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            this.gravity = gravity
+            x = 0
+            y = 0
+        }
+    }
+
+    private fun overlayContext(): Context {
+        return ThemeController.overlayContext(this, settingsRepository.themeMode)
     }
 
     private fun createViews() {
+        createEdgeGestureViews()
+
+        val overlayContext = overlayContext()
+
         // Create Float Ball View
-        floatBallView = FloatBallView(this).apply {
+        floatBallView = FloatBallView(overlayContext).apply {
             layoutParamsSupplier = { ballParams }
             onBallClickListener = { toggleMenu() }
         }
-
-        if (settingsRepository.isFloatBallEnabled) {
-            try {
-                windowManager.addView(floatBallView, ballParams)
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
+        syncFloatBallWindow()
 
         // Create Float Menu View
-        floatMenuView = FloatMenuView(this).apply {
+        floatMenuView = FloatMenuView(overlayContext).apply {
             onDismissRequestedListener = { hideMenu() }
             onSettingsRequestedListener = {
                 hideMenu()
@@ -186,6 +285,52 @@ class FloatWindowService : Service() {
                 }
             }
         }
+    }
+
+    private fun createEdgeGestureViews() {
+        val gestureListener = object : EdgeBackGestureView.Listener {
+            override fun onGestureStart(fromLeft: Boolean, rawY: Float) {
+                edgeIndicatorView?.applyConfig(
+                    settingsRepository.edgeBackHeightDp,
+                    settingsRepository.edgeBackPullDp
+                )
+                edgeIndicatorView?.show(fromLeft, rawY)
+            }
+
+            override fun onGestureProgress(fromLeft: Boolean, distance: Float, rawY: Float) {
+                val trigger = leftEdgeView?.triggerDistancePx() ?: return
+                edgeIndicatorView?.update(fromLeft, distance, rawY, trigger)
+            }
+
+            override fun onGestureEnd(fromLeft: Boolean, triggered: Boolean) {
+                if (triggered) {
+                    edgeIndicatorView?.playCommitAnimation()
+                    if (isMenuShowing) hideMenu()
+                    KeySimulator.sendBackKey()
+                } else {
+                    edgeIndicatorView?.playCancelAnimation()
+                }
+            }
+        }
+
+        val overlayContext = overlayContext()
+        leftEdgeView = EdgeBackGestureView(overlayContext).apply {
+            fromLeft = true
+            listener = gestureListener
+        }
+        rightEdgeView = EdgeBackGestureView(overlayContext).apply {
+            fromLeft = false
+            listener = gestureListener
+        }
+        edgeIndicatorView = EdgeBackIndicatorView(overlayContext).apply {
+            visibility = View.GONE
+            onFullyHidden = {
+                if (launcherForeground || !settingsRepository.isEdgeBackEnabled) {
+                    removeEdgeWindow(this)
+                }
+            }
+        }
+        refreshEdgeGestureWindows()
     }
 
     private fun observeStatusAndState() {
@@ -208,6 +353,15 @@ class FloatWindowService : Service() {
                 }
             }
         }
+
+        // 桌面在前台时关掉边缘返回，避免挡住左右两侧图标
+        serviceScope.launch {
+            fullscreenDetector.topActivityClassName.collectLatest { className ->
+                if (className.isNullOrEmpty()) return@collectLatest
+                launcherForeground = className == LauncherActivity::class.java.name
+                refreshEdgeGestureWindows()
+            }
+        }
     }
 
     private fun toggleMenu() {
@@ -222,6 +376,98 @@ class FloatWindowService : Service() {
         val running = LanServerManager.syncWithPreference(this, settingsRepository.lanServerEnabled)
         if (settingsRepository.lanServerEnabled && !running) {
             settingsRepository.lanServerEnabled = false
+        }
+    }
+
+    private fun refreshOverlays() {
+        syncFloatBallWindow()
+        refreshEdgeGestureWindows()
+    }
+
+    private fun syncFloatBallWindow() {
+        val ball = floatBallView ?: return
+        if (settingsRepository.isFloatBallEnabled) {
+            if (!ball.isAttachedToWindow) {
+                try {
+                    windowManager.addView(ball, ballParams)
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                }
+            }
+        } else if (ball.isAttachedToWindow) {
+            if (isMenuShowing) hideMenu()
+            try {
+                windowManager.removeView(ball)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
+
+    private fun refreshEdgeGestureWindows() {
+        val shouldShow = settingsRepository.isEdgeBackEnabled && !launcherForeground
+        if (shouldShow) {
+            val added = addEdgeWindow(leftEdgeView, leftEdgeParams) or
+                    addEdgeWindow(rightEdgeView, rightEdgeParams) or
+                    addEdgeWindow(edgeIndicatorView, indicatorParams)
+            if (added) {
+                // 边缘条后加入会盖住贴边悬浮球，需要把球和菜单重新提到前面
+                bringOverlayToFront(floatBallView, ballParams)
+                if (isMenuShowing) {
+                    bringOverlayToFront(floatMenuView, menuParams)
+                }
+            }
+        } else {
+            removeEdgeWindow(leftEdgeView)
+            removeEdgeWindow(rightEdgeView)
+            if (edgeIndicatorView?.isSettling == true) {
+                // 返回桌面时先留着指示层，等收尾动画结束再移除
+            } else {
+                edgeIndicatorView?.hide()
+                removeEdgeWindow(edgeIndicatorView)
+            }
+        }
+    }
+
+    private fun bringOverlayToFront(view: View?, params: WindowManager.LayoutParams) {
+        if (view?.isAttachedToWindow != true) return
+        try {
+            windowManager.removeView(view)
+            windowManager.addView(view, params)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun isLauncherOnTop(): Boolean {
+        return try {
+            val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            @Suppress("DEPRECATION")
+            val topClass = am.getRunningTasks(1).firstOrNull()?.topActivity?.className
+            topClass.isNullOrEmpty() || topClass == LauncherActivity::class.java.name
+        } catch (e: Exception) {
+            e.printStackTrace()
+            true
+        }
+    }
+
+    private fun addEdgeWindow(view: View?, params: WindowManager.LayoutParams): Boolean {
+        if (view == null || view.isAttachedToWindow) return false
+        return try {
+            windowManager.addView(view, params)
+            true
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
+    }
+
+    private fun removeEdgeWindow(view: View?) {
+        if (view == null || !view.isAttachedToWindow) return
+        try {
+            windowManager.removeView(view)
+        } catch (e: Exception) {
+            e.printStackTrace()
         }
     }
 
@@ -258,9 +504,19 @@ class FloatWindowService : Service() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        recreateThemedOverlays()
+        val metrics = resources.displayMetrics
+        val edgeWidth = (24 * metrics.density).toInt()
+        leftEdgeParams.width = edgeWidth
+        leftEdgeParams.height = metrics.heightPixels
+        rightEdgeParams.width = edgeWidth
+        rightEdgeParams.height = metrics.heightPixels
+        updateEdgeWindow(leftEdgeView, leftEdgeParams)
+        updateEdgeWindow(rightEdgeView, rightEdgeParams)
+        updateEdgeWindow(edgeIndicatorView, indicatorParams)
+
         // Ensure Float Ball stays within visible screen bounds after screen rotation
         floatBallView?.post {
-            val metrics = resources.displayMetrics
             val maxY = metrics.heightPixels - (floatBallView?.height ?: 150)
             val maxX = metrics.widthPixels - (floatBallView?.width ?: 150)
 
@@ -277,13 +533,62 @@ class FloatWindowService : Service() {
         }
     }
 
+    private fun recreateThemedOverlays() {
+        val ballX = ballParams.x
+        val ballY = ballParams.y
+        hideMenu()
+        removeOverlayView(floatBallView)
+        removeEdgeWindow(leftEdgeView)
+        removeEdgeWindow(rightEdgeView)
+        edgeIndicatorView?.hide()
+        removeEdgeWindow(edgeIndicatorView)
+        floatBallView = null
+        floatMenuView = null
+        leftEdgeView = null
+        rightEdgeView = null
+        edgeIndicatorView = null
+        createViews()
+        ballParams.x = ballX
+        ballParams.y = ballY
+        if (floatBallView?.isAttachedToWindow == true) {
+            try {
+                windowManager.updateViewLayout(floatBallView, ballParams)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+        refreshEdgeGestureWindows()
+    }
+
+    private fun removeOverlayView(view: View?) {
+        if (view?.isAttachedToWindow != true) return
+        try {
+            windowManager.removeView(view)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun updateEdgeWindow(view: View?, params: WindowManager.LayoutParams) {
+        if (view?.isAttachedToWindow != true) return
+        try {
+            windowManager.updateViewLayout(view, params)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
 
+        application.unregisterActivityLifecycleCallbacks(activityLifecycleCallbacks)
         fullscreenDetector.stopDetection()
         serviceJob.cancel()
 
         hideMenu()
+        removeEdgeWindow(leftEdgeView)
+        removeEdgeWindow(rightEdgeView)
+        removeEdgeWindow(edgeIndicatorView)
         if (floatBallView != null && floatBallView?.isAttachedToWindow == true) {
             try {
                 windowManager.removeView(floatBallView)

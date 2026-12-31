@@ -24,12 +24,12 @@
         android:layout_marginTop="8dp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:shadowColor="#80000000"
+        android:shadowColor="@color/launcher_label_shadow"
         android:shadowDx="1"
         android:shadowDy="1"
         android:shadowRadius="2"
         android:text="应用名称"
-        android:textColor="#FFFFFF"
+        android:textColor="@color/launcher_label"
         android:textSize="14sp" />
 
 </LinearLayout>

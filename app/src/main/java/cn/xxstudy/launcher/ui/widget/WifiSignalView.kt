@@ -7,6 +7,8 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
+import androidx.core.content.ContextCompat
+import cn.xxstudy.launcher.R
 import kotlin.math.min
 
 class WifiSignalView @JvmOverloads constructor(
@@ -18,10 +20,13 @@ class WifiSignalView @JvmOverloads constructor(
     private var level: Int = 0 // 0 to 4
     private var isConnected: Boolean = false
 
+    private val activeColor = ContextCompat.getColor(context, R.color.status_icon)
+    private val inactiveColor = ContextCompat.getColor(context, R.color.status_icon_inactive)
+
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        color = Color.WHITE
+        color = activeColor
     }
 
     private val arcRect = RectF()
@@ -36,7 +41,7 @@ class WifiSignalView @JvmOverloads constructor(
         super.onDraw(canvas)
         if (!isConnected) {
             // Draw a cross or just grayed out dot
-            paint.color = Color.parseColor("#4B5563") // Slate 600
+            paint.color = inactiveColor
             paint.style = Paint.Style.FILL
             val cx = width / 2f
             val cy = height - paddingBottom - paint.strokeWidth
@@ -56,7 +61,7 @@ class WifiSignalView @JvmOverloads constructor(
         
         // Draw Dot (Level 1)
         paint.style = Paint.Style.FILL
-        paint.color = if (level >= 1) Color.WHITE else Color.parseColor("#4B5563")
+        paint.color = if (level >= 1) activeColor else inactiveColor
         canvas.drawCircle(cx, cy, paint.strokeWidth / 2f, paint)
 
         // Draw Arcs (Level 2, 3, 4)
@@ -64,7 +69,7 @@ class WifiSignalView @JvmOverloads constructor(
         for (i in 1..3) {
             val radius = i * arcSpacing
             arcRect.set(cx - radius, cy - radius, cx + radius, cy + radius)
-            paint.color = if (level >= i + 1) Color.WHITE else Color.parseColor("#4B5563")
+            paint.color = if (level >= i + 1) activeColor else inactiveColor
             // Draw a 90-degree arc from 225 to 315 (-135 to -45)
             canvas.drawArc(arcRect, -135f, 90f, false, paint)
         }

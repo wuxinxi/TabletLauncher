@@ -20,7 +20,7 @@
             android:src="@drawable/ic_back"
             android:contentDescription="Back"
             android:visibility="gone"
-            app:tint="#F8FAFC"
+            app:tint="@color/settings_text"
             xmlns:app="http://schemas.android.com/apk/res-auto" />
 
         <TextView
@@ -28,7 +28,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
-            android:textColor="#F8FAFC"
+            android:textColor="@color/settings_text"
             android:textSize="22sp"
             android:textStyle="bold"
             android:visibility="gone"
@@ -38,7 +38,7 @@
             android:id="@+id/tvClock"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#F8FAFC"
+            android:textColor="@color/settings_text"
             android:textSize="22sp"
             android:textStyle="bold"
             android:visibility="gone"
@@ -61,7 +61,7 @@
             android:src="@drawable/ic_flash"
             android:contentDescription="闪传"
             android:visibility="gone"
-            app:tint="#FFFFFF"
+            app:tint="@color/status_icon"
             xmlns:app="http://schemas.android.com/apk/res-auto" />
 
         <ImageView
@@ -72,7 +72,7 @@
             android:src="@drawable/ic_bluetooth"
             android:contentDescription="Bluetooth"
             android:visibility="gone"
-            app:tint="#FFFFFF"
+            app:tint="@color/status_icon"
             xmlns:app="http://schemas.android.com/apk/res-auto" />
 
         <cn.xxstudy.launcher.ui.widget.WifiSignalView
@@ -91,7 +91,7 @@
             android:id="@+id/tvBatteryPct"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#94A3B8"
+            android:textColor="@color/settings_muted"
             android:textSize="12sp"
             tools:text="100%" />
 

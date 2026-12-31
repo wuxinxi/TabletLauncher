@@ -12,15 +12,12 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
-import androidx.recyclerview.widget.PagerSnapHelper
 import androidx.recyclerview.widget.RecyclerView
 import cn.xxstudy.launcher.databinding.ActivityLauncherBinding
 import cn.xxstudy.launcher.service.FloatWindowService
-import cn.xxstudy.launcher.ui.settings.SettingsActivity
 import cn.xxstudy.launcher.utils.SystemStatusManager
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import java.util.Locale
 import android.view.View
 import android.graphics.Canvas
 import android.net.Uri
@@ -35,6 +32,7 @@ class LauncherActivity : AppCompatActivity() {
 
     private var lastGridColumns = -1
     private var lastShowLabels = false
+    private var lastThemeMode = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,6 +42,7 @@ class LauncherActivity : AppCompatActivity() {
         settingsRepository = SettingsRepository(this.applicationContext)
         lastGridColumns = settingsRepository.gridColumns
         lastShowLabels = settingsRepository.showAppLabels
+        lastThemeMode = settingsRepository.themeMode
 
         setupRecyclerView()
         setupListeners()
@@ -87,6 +86,13 @@ class LauncherActivity : AppCompatActivity() {
             }
         }
         
+        // 外观切换后重新取设置图标，避免仍用切换前的颜色
+        val themeMode = settingsRepository.themeMode
+        if (lastThemeMode != themeMode) {
+            lastThemeMode = themeMode
+            viewModel.loadInstalledApps()
+        }
+
         // Fallback: If apps list is totally empty for some reason, reload it
         if (appAdapter.itemCount == 0) {
             viewModel.loadInstalledApps()

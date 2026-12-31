@@ -10,6 +10,7 @@ import android.os.UserHandle
 import cn.xxstudy.launcher.data.db.AppDatabase
 import cn.xxstudy.launcher.data.db.entity.AppOrderEntity
 import cn.xxstudy.launcher.data.model.AppInfo
+import cn.xxstudy.launcher.utils.ThemeController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -91,7 +92,10 @@ class AppRepository(private val context: Context) {
                 packageName = context.packageName,
                 className = cn.xxstudy.launcher.ui.settings.SettingsActivity::class.java.name,
                 label = "桌面设置",
-                icon = androidx.core.content.ContextCompat.getDrawable(context, cn.xxstudy.launcher.R.drawable.ic_settings)!!
+                icon = androidx.core.content.ContextCompat.getDrawable(
+                    ThemeController.overlayContext(context, settingsRepository.themeMode),
+                    cn.xxstudy.launcher.R.drawable.ic_settings
+                )!!
             )
             installedMap[context.packageName] = settingsApp
         }

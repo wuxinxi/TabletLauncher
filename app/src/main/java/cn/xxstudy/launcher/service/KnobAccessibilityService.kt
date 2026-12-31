@@ -90,7 +90,7 @@ class KnobAccessibilityService : AccessibilityService() {
 
     private fun toggleQuickActionsMenu() {
         val intent = Intent(this, FloatWindowService::class.java)
-        intent.action = "ACTION_TOGGLE_MENU"
+        intent.action = FloatWindowService.ACTION_TOGGLE_MENU
         startService(intent)
     }
 

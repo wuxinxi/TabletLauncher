@@ -11,7 +11,7 @@
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
             <corners android:radius="24dp" />
-            <solid android:color="#33FFFFFF" />
+            <solid android:color="@color/launcher_press" />
         </shape>
     </item>
 

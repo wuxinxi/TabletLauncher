@@ -3,13 +3,46 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <color name="settings_bg">#0F172A</color>
-    <color name="settings_panel">#1E293B</color>
-    <color name="settings_line">#334155</color>
-    <color name="settings_text">#F8FAFC</color>
-    <color name="settings_muted">#94A3B8</color>
+    <color name="settings_bg">#F1F5F9</color>
+    <color name="settings_panel">#FFFFFF</color>
+    <color name="settings_line">#E2E8F0</color>
+    <color name="settings_text">#0F172A</color>
+    <color name="settings_muted">#64748B</color>
     <color name="settings_accent">#3B82F6</color>
-    <color name="settings_accent_soft">#1E3A5F</color>
-    <color name="settings_control">#334155</color>
-    <color name="switch_track_off">#475569</color>
+    <color name="settings_accent_soft">#DBEAFE</color>
+    <color name="settings_control">#E2E8F0</color>
+    <color name="settings_nav_normal">#334155</color>
+    <color name="settings_ripple">#33000000</color>
+    <color name="switch_track_off">#CBD5E1</color>
+    <color name="settings_slider_track">#E2E8F0</color>
+    <color name="settings_slider_fill">#3B82F6</color>
+    <color name="settings_slider_thumb">#FFFFFF</color>
+    <color name="settings_slider_thumb_stroke">#CBD5E1</color>
+
+    <color name="launcher_label">#0F172A</color>
+    <color name="launcher_label_shadow">#33000000</color>
+    <color name="launcher_clock">#0F172A</color>
+    <color name="launcher_press">#1A0F172A</color>
+    <color name="status_icon">#0F172A</color>
+    <color name="status_icon_inactive">#94A3B8</color>
+    <color name="status_icon_contrast">#FFFFFF</color>
+
+    <color name="overlay_bg">#F8FFFFFF</color>
+    <color name="overlay_stroke">#330F172A</color>
+    <color name="overlay_card">#140F172A</color>
+    <color name="overlay_text">#0F172A</color>
+    <color name="overlay_muted">#475569</color>
+    <color name="overlay_icon">#0F172A</color>
+    <color name="overlay_ripple">#33000000</color>
+    <color name="overlay_slider_track">#E2E8F0</color>
+    <color name="overlay_slider_fill">#64748B</color>
+    <color name="overlay_slider_icon">#94A3B8</color>
+    <color name="overlay_slider_icon_filled">#FFFFFF</color>
+
+    <color name="theme_segment_track">#E2E8F0</color>
+    <color name="theme_segment_selected">#FFFFFF</color>
+    <color name="theme_segment_text_normal">#64748B</color>
+    <color name="theme_segment_text_selected">#0F172A</color>
+
+    <color name="edge_drop_fill">#080A10</color>
 </resources>

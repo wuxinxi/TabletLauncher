@@ -18,12 +18,15 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import cn.xxstudy.launcher.R
 import cn.xxstudy.launcher.data.repository.AppRepository
+import cn.xxstudy.launcher.data.repository.SettingsRepository
 import cn.xxstudy.launcher.databinding.ActivitySettingsBinding
 import cn.xxstudy.launcher.server.LanServerManager
 import cn.xxstudy.launcher.service.FloatWindowService
 import cn.xxstudy.launcher.service.KnobAccessibilityService
 import cn.xxstudy.launcher.ui.hiddenapps.HiddenAppsActivity
+import cn.xxstudy.launcher.ui.widget.SettingsSliderView
 import cn.xxstudy.launcher.utils.LEDManager
+import cn.xxstudy.launcher.utils.ThemeController
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
@@ -52,9 +55,11 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun setupUI() {
         binding.switchFloatBall.isChecked = viewModel.isFloatBallEnabled
+        binding.switchEdgeBack.isChecked = viewModel.isEdgeBackEnabled
         binding.switchShowLabels.isChecked = viewModel.showAppLabels
         binding.switchDragUninstall.isChecked = viewModel.enableDragUninstall
         renderColumnCount()
+        renderEdgeBackMetrics()
 
         adapter = BlacklistAdapter { entity ->
             viewModel.removeBlacklist(entity.packageName)
@@ -70,6 +75,7 @@ class SettingsActivity : AppCompatActivity() {
         binding.switchLedInteractionMode.isChecked = viewModel.ledInteractionMode == 1
         binding.switchLedAppSync.isChecked = viewModel.ledAppSync
         setupLedChips()
+        setupThemeChips()
         refreshLanServerUi()
         refreshKnobState()
     }
@@ -95,7 +101,7 @@ class SettingsActivity : AppCompatActivity() {
     ) {
         closePicker()
         val selectedColor = ContextCompat.getColor(this, R.color.settings_accent)
-        val normalColor = ContextCompat.getColor(this, R.color.settings_text)
+        val normalColor = ContextCompat.getColor(this, R.color.settings_nav_normal)
         items.forEach { (nav, panel) ->
             val selected = nav === selectedNav
             nav.isSelected = selected
@@ -129,7 +135,14 @@ class SettingsActivity : AppCompatActivity() {
         }
         bindSwitchRow(binding.llFloatBall, binding.switchFloatBall) { checked ->
             viewModel.isFloatBallEnabled = checked
-            if (checked) FloatWindowService.startService(this) else FloatWindowService.stopService(this)
+            FloatWindowService.startService(this)
+            FloatWindowService.refreshOverlays(this)
+        }
+        bindSwitchRow(binding.llEdgeBack, binding.switchEdgeBack) { checked ->
+            viewModel.isEdgeBackEnabled = checked
+            renderEdgeBackMetrics()
+            FloatWindowService.startService(this)
+            FloatWindowService.refreshOverlays(this)
         }
         bindSwitchRow(binding.llLedInteractionMode, binding.switchLedInteractionMode) { checked ->
             viewModel.ledInteractionMode = if (checked) 1 else 0
@@ -142,6 +155,14 @@ class SettingsActivity : AppCompatActivity() {
 
         binding.btnColsMinus.setOnClickListener { changeColumns(-1) }
         binding.btnColsPlus.setOnClickListener { changeColumns(1) }
+        bindEdgeSlider(binding.sbEdgePull) { value ->
+            viewModel.edgeBackPullDp = value
+            binding.tvEdgePullValue.text = value.toString()
+        }
+        bindEdgeSlider(binding.sbEdgeHeight) { value ->
+            viewModel.edgeBackHeightDp = value
+            binding.tvEdgeHeightValue.text = value.toString()
+        }
 
         binding.btnKnobSettings.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
@@ -179,6 +200,34 @@ class SettingsActivity : AppCompatActivity() {
         binding.btnColsPlus.alpha = if (viewModel.gridColumns < 10) 1f else 0.4f
     }
 
+    private fun bindEdgeSlider(slider: SettingsSliderView, onChanged: (Int) -> Unit) {
+        slider.onUserProgressChanged = onChanged
+    }
+
+    private fun renderEdgeBackMetrics() {
+        val pull = viewModel.edgeBackPullDp
+        val height = viewModel.edgeBackHeightDp
+        val enabled = viewModel.isEdgeBackEnabled
+        binding.tvEdgePullValue.text = pull.toString()
+        binding.tvEdgeHeightValue.text = height.toString()
+        binding.sbEdgePull.setRange(
+            SettingsRepository.EDGE_BACK_PULL_MIN_DP,
+            SettingsRepository.EDGE_BACK_PULL_MAX_DP,
+            pull
+        )
+        binding.sbEdgeHeight.setRange(
+            SettingsRepository.EDGE_BACK_HEIGHT_MIN_DP,
+            SettingsRepository.EDGE_BACK_HEIGHT_MAX_DP,
+            height
+        )
+        binding.sbEdgePull.isEnabled = enabled
+        binding.sbEdgeHeight.isEnabled = enabled
+        binding.tvEdgePullValue.alpha = if (enabled) 1f else 0.4f
+        binding.tvEdgeHeightValue.alpha = if (enabled) 1f else 0.4f
+        binding.sbEdgePull.alpha = if (enabled) 1f else 0.4f
+        binding.sbEdgeHeight.alpha = if (enabled) 1f else 0.4f
+    }
+
     private fun setupLedChips() {
         binding.ledChipGroup.removeAllViews()
         ledIdleModes.forEachIndexed { index, name ->
@@ -211,6 +260,27 @@ class SettingsActivity : AppCompatActivity() {
             }
             binding.ledChipGroup.addView(chip)
         }
+    }
+
+    private fun setupThemeChips() {
+        val options = listOf(
+            binding.themeOptionDark to SettingsRepository.THEME_MODE_DARK,
+            binding.themeOptionLight to SettingsRepository.THEME_MODE_LIGHT,
+            binding.themeOptionSystem to SettingsRepository.THEME_MODE_SYSTEM
+        )
+        options.forEach { (option, mode) ->
+            option.isSelected = viewModel.themeMode == mode
+            option.setOnClickListener { selectThemeMode(mode) }
+        }
+    }
+
+    private fun selectThemeMode(mode: Int) {
+        if (viewModel.themeMode == mode) return
+        viewModel.themeMode = mode
+        ThemeController.apply(mode)
+        FloatWindowService.startService(this)
+        FloatWindowService.applyTheme(this)
+        recreate()
     }
 
     private fun selectLedMode(mode: Int) {

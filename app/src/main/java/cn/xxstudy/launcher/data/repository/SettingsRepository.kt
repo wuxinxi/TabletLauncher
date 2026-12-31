@@ -15,7 +15,20 @@ class SettingsRepository(context: Context) {
 
     companion object {
         private const val KEY_FLOAT_BALL_ENABLED = "key_float_ball_enabled"
+        private const val KEY_EDGE_BACK_ENABLED = "key_edge_back_enabled"
+        private const val KEY_EDGE_BACK_PULL_DP = "key_edge_back_pull_dp"
+        private const val KEY_EDGE_BACK_HEIGHT_DP = "key_edge_back_height_dp"
+        private const val KEY_THEME_MODE = "key_theme_mode"
         private const val KEY_BLACKLIST_SEEDED = "key_blacklist_seeded"
+        const val EDGE_BACK_PULL_MIN_DP = 24
+        const val EDGE_BACK_PULL_MAX_DP = 80
+        const val EDGE_BACK_PULL_DEFAULT_DP = 48
+        const val EDGE_BACK_HEIGHT_MIN_DP = 120
+        const val EDGE_BACK_HEIGHT_MAX_DP = 280
+        const val EDGE_BACK_HEIGHT_DEFAULT_DP = 200
+        const val THEME_MODE_DARK = 0
+        const val THEME_MODE_LIGHT = 1
+        const val THEME_MODE_SYSTEM = 2
         private const val KEY_GRID_ROWS = "key_grid_rows"
         private const val KEY_GRID_COLUMNS = "key_grid_columns"
         private const val KEY_SHOW_APP_LABELS = "key_show_app_labels"
@@ -34,6 +47,31 @@ class SettingsRepository(context: Context) {
     var isFloatBallEnabled: Boolean
         get() = prefs.getBoolean(KEY_FLOAT_BALL_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_FLOAT_BALL_ENABLED, value).apply()
+
+    var isEdgeBackEnabled: Boolean
+        get() = prefs.getBoolean(KEY_EDGE_BACK_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_EDGE_BACK_ENABLED, value).apply()
+
+    var edgeBackPullDp: Int
+        get() = prefs.getInt(KEY_EDGE_BACK_PULL_DP, EDGE_BACK_PULL_DEFAULT_DP)
+            .coerceIn(EDGE_BACK_PULL_MIN_DP, EDGE_BACK_PULL_MAX_DP)
+        set(value) = prefs.edit()
+            .putInt(KEY_EDGE_BACK_PULL_DP, value.coerceIn(EDGE_BACK_PULL_MIN_DP, EDGE_BACK_PULL_MAX_DP))
+            .apply()
+
+    var themeMode: Int
+        get() = prefs.getInt(KEY_THEME_MODE, THEME_MODE_DARK)
+            .coerceIn(THEME_MODE_DARK, THEME_MODE_SYSTEM)
+        set(value) = prefs.edit()
+            .putInt(KEY_THEME_MODE, value.coerceIn(THEME_MODE_DARK, THEME_MODE_SYSTEM))
+            .apply()
+
+    var edgeBackHeightDp: Int
+        get() = prefs.getInt(KEY_EDGE_BACK_HEIGHT_DP, EDGE_BACK_HEIGHT_DEFAULT_DP)
+            .coerceIn(EDGE_BACK_HEIGHT_MIN_DP, EDGE_BACK_HEIGHT_MAX_DP)
+        set(value) = prefs.edit()
+            .putInt(KEY_EDGE_BACK_HEIGHT_DP, value.coerceIn(EDGE_BACK_HEIGHT_MIN_DP, EDGE_BACK_HEIGHT_MAX_DP))
+            .apply()
 
     var gridRows: Int
         get() = prefs.getInt(KEY_GRID_ROWS, 4) // Default to 4 rows for tighter spacing

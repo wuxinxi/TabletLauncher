@@ -225,6 +225,47 @@
 
                                 <TextView
                                     style="@style/SettingsRowTitle"
+                                    android:text="外观" />
+
+                                <TextView
+                                    style="@style/SettingsRowSub"
+                                    android:text="亮色、暗黑，或跟随系统" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/themeChipGroup"
+                                android:layout_width="wrap_content"
+                                android:layout_height="44dp"
+                                android:background="@drawable/bg_theme_segment_track"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:padding="3dp">
+
+                                <TextView
+                                    android:id="@+id/themeOptionDark"
+                                    style="@style/ThemeSegment"
+                                    android:text="暗黑" />
+
+                                <TextView
+                                    android:id="@+id/themeOptionLight"
+                                    style="@style/ThemeSegment"
+                                    android:text="亮色" />
+
+                                <TextView
+                                    android:id="@+id/themeOptionSystem"
+                                    style="@style/ThemeSegment"
+                                    android:text="跟随系统" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <View style="@style/SettingsDivider" />
+
+                        <LinearLayout style="@style/SettingsRow">
+
+                            <LinearLayout style="@style/SettingsRowCopy">
+
+                                <TextView
+                                    style="@style/SettingsRowTitle"
                                     android:text="图标列数" />
 
                                 <TextView
@@ -318,6 +359,106 @@
                             <androidx.appcompat.widget.SwitchCompat
                                 android:id="@+id/switchFloatBall"
                                 style="@style/SettingsSwitch" />
+                        </LinearLayout>
+
+                        <View style="@style/SettingsDivider" />
+
+                        <LinearLayout
+                            android:id="@+id/llEdgeBack"
+                            style="@style/SettingsRow"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <LinearLayout style="@style/SettingsRowCopy">
+
+                                <TextView
+                                    style="@style/SettingsRowTitle"
+                                    android:text="边缘返回" />
+
+                                <TextView
+                                    style="@style/SettingsRowSub"
+                                    android:text="从屏幕左右边缘向内滑动，返回上一页" />
+                            </LinearLayout>
+
+                            <androidx.appcompat.widget.SwitchCompat
+                                android:id="@+id/switchEdgeBack"
+                                style="@style/SettingsSwitch" />
+                        </LinearLayout>
+
+                        <View style="@style/SettingsDivider" />
+
+                        <LinearLayout
+                            style="@style/SettingsRow"
+                            android:gravity="start"
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <LinearLayout style="@style/SettingsRowCopy">
+
+                                    <TextView
+                                        style="@style/SettingsRowTitle"
+                                        android:text="拉出程度" />
+
+                                    <TextView
+                                        style="@style/SettingsRowSub"
+                                        android:text="水滴向屏幕内侧鼓起的最大宽度" />
+                                </LinearLayout>
+
+                                <TextView
+                                    android:id="@+id/tvEdgePullValue"
+                                    style="@style/SettingsSliderValue"
+                                    android:text="48" />
+                            </LinearLayout>
+
+                            <cn.xxstudy.launcher.ui.widget.SettingsSliderView
+                                android:id="@+id/sbEdgePull"
+                                style="@style/SettingsSlider"
+                                android:max="80"
+                                android:min="24"
+                                android:progress="48" />
+                        </LinearLayout>
+
+                        <View style="@style/SettingsDivider" />
+
+                        <LinearLayout
+                            style="@style/SettingsRow"
+                            android:gravity="start"
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <LinearLayout style="@style/SettingsRowCopy">
+
+                                    <TextView
+                                        style="@style/SettingsRowTitle"
+                                        android:text="水滴高度" />
+
+                                    <TextView
+                                        style="@style/SettingsRowSub"
+                                        android:text="返回水滴上下延伸的长度" />
+                                </LinearLayout>
+
+                                <TextView
+                                    android:id="@+id/tvEdgeHeightValue"
+                                    style="@style/SettingsSliderValue"
+                                    android:text="200" />
+                            </LinearLayout>
+
+                            <cn.xxstudy.launcher.ui.widget.SettingsSliderView
+                                android:id="@+id/sbEdgeHeight"
+                                style="@style/SettingsSlider"
+                                android:max="280"
+                                android:min="120"
+                                android:progress="200" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>

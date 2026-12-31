@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="settings_bg">#0F172A</color>
+    <color name="settings_panel">#1E293B</color>
+    <color name="settings_line">#334155</color>
+    <color name="settings_text">#F8FAFC</color>
+    <color name="settings_muted">#94A3B8</color>
+    <color name="settings_accent">#3B82F6</color>
+    <color name="settings_accent_soft">#1E3A5F</color>
+    <color name="settings_control">#334155</color>
+    <color name="settings_nav_normal">#E2E8F0</color>
+    <color name="settings_ripple">#40FFFFFF</color>
+    <color name="switch_track_off">#475569</color>
+    <color name="settings_slider_track">#334155</color>
+    <color name="settings_slider_fill">#3B82F6</color>
+    <color name="settings_slider_thumb">#F8FAFC</color>
+    <color name="settings_slider_thumb_stroke">#64748B</color>
+
+    <color name="launcher_label">#FFFFFF</color>
+    <color name="launcher_label_shadow">#80000000</color>
+    <color name="launcher_clock">#FFFFFF</color>
+    <color name="launcher_press">#33FFFFFF</color>
+    <color name="status_icon">#FFFFFF</color>
+    <color name="status_icon_inactive">#4B5563</color>
+    <color name="status_icon_contrast">#000000</color>
+
+    <color name="overlay_bg">#F81E293B</color>
+    <color name="overlay_stroke">#33FFFFFF</color>
+    <color name="overlay_card">#33FFFFFF</color>
+    <color name="overlay_text">#FFFFFF</color>
+    <color name="overlay_muted">#CBD5E1</color>
+    <color name="overlay_icon">#FFFFFF</color>
+    <color name="overlay_ripple">#40FFFFFF</color>
+    <color name="overlay_slider_track">#33FFFFFF</color>
+    <color name="overlay_slider_fill">#E6FFFFFF</color>
+    <color name="overlay_slider_icon">#94A3B8</color>
+    <color name="overlay_slider_icon_filled">#121212</color>
+
+    <color name="theme_segment_track">#0F172A</color>
+    <color name="theme_segment_selected">#334155</color>
+    <color name="theme_segment_text_normal">#94A3B8</color>
+    <color name="theme_segment_text_selected">#F8FAFC</color>
+
+    <color name="edge_drop_fill">#080A10</color>
+</resources>

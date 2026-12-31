@@ -23,6 +23,9 @@ class FullscreenDetector(
     private val _shouldHideFloatBall = MutableStateFlow(false)
     val shouldHideFloatBall: StateFlow<Boolean> = _shouldHideFloatBall
 
+    private val _topActivityClassName = MutableStateFlow<String?>(null)
+    val topActivityClassName: StateFlow<String?> = _topActivityClassName
+
     private var detectionJob: Job? = null
     private val scope = CoroutineScope(Dispatchers.IO)
 
@@ -31,7 +34,9 @@ class FullscreenDetector(
         detectionJob = scope.launch {
             while (isActive) {
                 try {
-                    val isForegroundBlacklisted = checkTopAppBlacklisted()
+                    val topActivity = getTopActivity()
+                    _topActivityClassName.value = topActivity?.className
+                    val isForegroundBlacklisted = checkTopAppBlacklisted(topActivity?.packageName)
                     _shouldHideFloatBall.value = isForegroundBlacklisted
                 } catch (e: Exception) {
                     e.printStackTrace()
@@ -46,20 +51,20 @@ class FullscreenDetector(
         detectionJob = null
     }
 
-    private suspend fun checkTopAppBlacklisted(): Boolean {
-        val topPackage = getTopPackageName() ?: return false
+    private suspend fun checkTopAppBlacklisted(topPackage: String?): Boolean {
+        if (topPackage.isNullOrEmpty()) return false
         if (topPackage == context.packageName) {
             return false // Launcher itself never hides float ball
         }
         return settingsRepository.isPackageBlacklisted(topPackage)
     }
 
-    private fun getTopPackageName(): String? {
+    private fun getTopActivity(): android.content.ComponentName? {
         return try {
             @Suppress("DEPRECATION")
             val tasks = am.getRunningTasks(1)
             if (!tasks.isNullOrEmpty()) {
-                tasks[0].topActivity?.packageName
+                tasks[0].topActivity
             } else {
                 null
             }

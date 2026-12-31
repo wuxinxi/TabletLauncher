@@ -20,6 +20,7 @@ import cn.xxstudy.launcher.server.LanServerManager
 import cn.xxstudy.launcher.utils.KeySimulator
 import cn.xxstudy.launcher.utils.LEDManager
 import cn.xxstudy.launcher.utils.SystemStatus
+import androidx.core.content.ContextCompat
 
 class FloatMenuView @JvmOverloads constructor(
     context: Context,
@@ -266,18 +267,22 @@ class FloatMenuView @JvmOverloads constructor(
 
     private fun updateToggleUI() {
         // WLAN Toggle UI
-        if (wifiManager.isWifiEnabled) {
+        val wifiOn = wifiManager.isWifiEnabled
+        if (wifiOn) {
             binding.btnToggleWifi.setBackgroundResource(R.drawable.bg_menu_card_active)
         } else {
             binding.btnToggleWifi.setBackgroundResource(R.drawable.bg_menu_card)
         }
+        tintToggle(binding.tvWifiIcon, binding.tvWifiLabel, wifiOn)
 
         // Bluetooth Toggle UI
-        if (bluetoothAdapter?.isEnabled == true) {
+        val bluetoothOn = bluetoothAdapter?.isEnabled == true
+        if (bluetoothOn) {
             binding.btnToggleBluetooth.setBackgroundResource(R.drawable.bg_menu_card_active)
         } else {
             binding.btnToggleBluetooth.setBackgroundResource(R.drawable.bg_menu_card)
         }
+        tintToggle(binding.tvBtIcon, binding.tvBtLabel, bluetoothOn)
 
         // 打开菜单时按真实运行态刷新，避免服务被外部拉起或停止后按钮仍显示旧状态
         if (LanServerManager.isServerRunning()) {
@@ -291,6 +296,16 @@ class FloatMenuView @JvmOverloads constructor(
         }
         
         updateLedModeUI()
+    }
+
+    private fun tintToggle(icon: android.widget.ImageView, label: android.widget.TextView, active: Boolean) {
+        val color = if (active) {
+            ContextCompat.getColor(context, R.color.white)
+        } else {
+            ContextCompat.getColor(context, R.color.overlay_text)
+        }
+        icon.setColorFilter(color)
+        label.setTextColor(color)
     }
 
     fun startAutoDismissTimer() {

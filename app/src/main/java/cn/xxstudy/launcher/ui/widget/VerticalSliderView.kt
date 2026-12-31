@@ -6,6 +6,8 @@ import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
+import androidx.core.content.ContextCompat
+import cn.xxstudy.launcher.R
 import kotlin.math.max
 import kotlin.math.min
 
@@ -17,12 +19,15 @@ class VerticalSliderView @JvmOverloads constructor(
     private var currentProgress = 50
 
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#33FFFFFF")
+        color = ContextCompat.getColor(context, R.color.overlay_slider_track)
     }
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#E6FFFFFF")
+        color = ContextCompat.getColor(context, R.color.overlay_slider_fill)
     }
+
+    private val iconColor = ContextCompat.getColor(context, R.color.overlay_slider_icon)
+    private val iconFilledColor = ContextCompat.getColor(context, R.color.overlay_slider_icon_filled)
 
     private var iconDrawable: Drawable? = null
     private val iconSize = (24 * resources.displayMetrics.density).toInt()
@@ -57,12 +62,12 @@ class VerticalSliderView @JvmOverloads constructor(
 
     fun setIcon(drawable: Drawable?) {
         iconDrawable = drawable
-        iconDrawable?.setTint(Color.parseColor("#888888")) // default icon color, maybe override later
+        iconDrawable?.setTint(iconColor)
         invalidate()
     }
 
     private val clearPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR)
+        xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
     }
     private val inversePath = Path()
 
@@ -97,9 +102,9 @@ class VerticalSliderView @JvmOverloads constructor(
             
             // If the fill level covers the icon, we can change its tint to dark
             if (fillHeight > iconSize * 1.5f) {
-                it.setTint(Color.parseColor("#121212"))
+                it.setTint(iconFilledColor)
             } else {
-                it.setTint(Color.parseColor("#94A3B8")) // lighter color on dark track
+                it.setTint(iconColor)
             }
             
             val left = cx - iconSize / 2

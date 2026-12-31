@@ -27,6 +27,30 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             repository.isFloatBallEnabled = value
         }
 
+    var isEdgeBackEnabled: Boolean
+        get() = repository.isEdgeBackEnabled
+        set(value) {
+            repository.isEdgeBackEnabled = value
+        }
+
+    var themeMode: Int
+        get() = repository.themeMode
+        set(value) {
+            repository.themeMode = value
+        }
+
+    var edgeBackPullDp: Int
+        get() = repository.edgeBackPullDp
+        set(value) {
+            repository.edgeBackPullDp = value
+        }
+
+    var edgeBackHeightDp: Int
+        get() = repository.edgeBackHeightDp
+        set(value) {
+            repository.edgeBackHeightDp = value
+        }
+
     var gridRows: Int
         get() = repository.gridRows
         set(value) {

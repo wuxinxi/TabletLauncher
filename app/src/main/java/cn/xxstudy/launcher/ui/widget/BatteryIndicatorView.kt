@@ -8,6 +8,8 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
+import androidx.core.content.ContextCompat
+import cn.xxstudy.launcher.R
 
 class BatteryIndicatorView @JvmOverloads constructor(
     context: Context,
@@ -20,13 +22,16 @@ class BatteryIndicatorView @JvmOverloads constructor(
 
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = Color.parseColor("#94A3B8") // Slate 400
+        color = ContextCompat.getColor(context, R.color.settings_muted)
     }
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-        color = Color.WHITE
+        color = ContextCompat.getColor(context, R.color.status_icon)
     }
+
+    private val statusIconColor = ContextCompat.getColor(context, R.color.status_icon)
+    private val statusContrastColor = ContextCompat.getColor(context, R.color.status_icon_contrast)
 
     private val lightningPath = Path()
     private val borderRect = RectF()
@@ -37,15 +42,9 @@ class BatteryIndicatorView @JvmOverloads constructor(
     private var chargingAnimProgress = 0f
 
     fun setBatteryState(percent: Int, charging: Boolean) {
-        val oldCharging = this.isCharging
         this.batteryPercent = percent.coerceIn(0, 100)
         this.isCharging = charging
-        
-        if (charging && !oldCharging) {
-            startChargingAnimation()
-        } else if (!charging && oldCharging) {
-            stopChargingAnimation()
-        }
+        syncChargingAnimation()
         invalidate()
     }
     
@@ -70,8 +69,15 @@ class BatteryIndicatorView @JvmOverloads constructor(
     
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        if (isCharging) {
+        syncChargingAnimation()
+    }
+
+    private fun syncChargingAnimation() {
+        // 已充满时电量条不再变化，继续逐帧刷新只会让界面空转重绘
+        if (isCharging && batteryPercent < 100) {
             startChargingAnimation()
+        } else {
+            stopChargingAnimation()
         }
     }
     
@@ -125,7 +131,7 @@ class BatteryIndicatorView @JvmOverloads constructor(
         fillPaint.color = when {
             batteryPercent <= 20 && !isCharging -> Color.parseColor("#EF4444") // Red
             isCharging -> Color.parseColor("#10B981") // Green
-            else -> Color.WHITE
+            else -> statusIconColor
         }
 
         fillRect.set(left + innerPadding, top + innerPadding, left + innerPadding + fillWidth, bottom - innerPadding)
@@ -147,7 +153,7 @@ class BatteryIndicatorView @JvmOverloads constructor(
             lightningPath.lineTo(lx, ly - lHeight * 0.1f)
             lightningPath.close()
 
-            fillPaint.color = Color.BLACK // Draw a dark shadow or contrast color for lightning
+            fillPaint.color = statusContrastColor
             canvas.drawPath(lightningPath, fillPaint)
         }
     }
