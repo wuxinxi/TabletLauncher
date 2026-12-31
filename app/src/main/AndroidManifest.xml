@@ -59,6 +59,7 @@
         <activity
             android:name=".ui.settings.SettingsActivity"
             android:exported="true"
+            android:excludeFromRecents="true"
             android:label="桌面设置"
             android:windowSoftInputMode="stateAlwaysHidden|adjustResize"
             android:theme="@style/Theme.Launcher">
@@ -72,6 +73,7 @@
         <activity
             android:name=".ui.hiddenapps.HiddenAppsActivity"
             android:exported="false"
+            android:excludeFromRecents="true"
             android:label="隐藏应用管理"
             android:theme="@style/Theme.Launcher" />
 

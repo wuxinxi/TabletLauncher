@@ -133,7 +133,9 @@ class AppRepository(private val context: Context) {
         return try {
             if (appInfo.className == cn.xxstudy.launcher.ui.settings.SettingsActivity::class.java.name) {
                 val intent = Intent(context, cn.xxstudy.launcher.ui.settings.SettingsActivity::class.java)
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                intent.addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS
+                )
                 context.startActivity(intent)
                 return true
             }
