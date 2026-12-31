@@ -47,12 +47,19 @@
 # 构建 debug 包
 ./gradlew :app:assembleDebug
 
+# 构建 release 包（开启 R8 混淆、代码优化和资源压缩）
+./gradlew :app:assembleRelease
+
 # 安装到平板
 adb install -r app/build/outputs/apk/debug/app-debug.apk
+# 或安装 release 包
+adb install -r app/build/outputs/apk/release/app-release.apk
 
 # 运行单元测试
 ./gradlew :app:testDebugUnitTest
 ```
+
+release 包的混淆映射在 `app/build/outputs/mapping/release/mapping.txt`，排查崩溃时需要保留对应版本的这份文件。
 
 ### 首次安装后的设置
 
