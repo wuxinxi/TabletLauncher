@@ -3,6 +3,9 @@ package cn.xxstudy.launcher.server
 import android.content.Context
 import android.net.wifi.WifiManager
 import android.util.Log
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.net.Inet4Address
 import java.net.NetworkInterface
 
@@ -11,10 +14,15 @@ object LanServerManager {
     const val PORT = 8080
 
     private var server: LanFileServer? = null
+    private val _runningFlow = MutableStateFlow(false)
+    val runningFlow: StateFlow<Boolean> = _runningFlow.asStateFlow()
 
     @Synchronized
     fun startServer(context: Context): Boolean {
-        if (server?.isAlive == true) return true
+        if (server?.isAlive == true) {
+            _runningFlow.value = true
+            return true
+        }
         return try {
             server?.stop()
             val next = LanFileServer(context.applicationContext, PORT)
@@ -27,9 +35,11 @@ object LanServerManager {
                 server = null
                 Log.e(TAG, "LanFileServer failed to stay alive on port $PORT")
             }
+            _runningFlow.value = alive
             alive
         } catch (e: Exception) {
             server = null
+            _runningFlow.value = false
             Log.e(TAG, "Failed to start LanFileServer", e)
             false
         }
@@ -44,6 +54,7 @@ object LanServerManager {
             Log.e(TAG, "Failed to stop LanFileServer", e)
         } finally {
             server = null
+            _runningFlow.value = false
         }
     }
 

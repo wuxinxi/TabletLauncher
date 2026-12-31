@@ -10,6 +10,7 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import cn.xxstudy.launcher.R
+import cn.xxstudy.launcher.server.LanServerManager
 import cn.xxstudy.launcher.utils.SystemStatusManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +29,7 @@ class SystemActionBar @JvmOverloads constructor(
     private val btnBack: ImageButton
     private val tvBarTitle: TextView
     private val tvClock: TextView
+    private val ivLanServer: ImageView
     private val ivBluetooth: ImageView
     private val wifiView: WifiSignalView
     private val batteryView: BatteryIndicatorView
@@ -41,6 +43,7 @@ class SystemActionBar @JvmOverloads constructor(
         btnBack = findViewById(R.id.btnBack)
         tvBarTitle = findViewById(R.id.tvBarTitle)
         tvClock = findViewById(R.id.tvClock)
+        ivLanServer = findViewById(R.id.ivLanServer)
         ivBluetooth = findViewById(R.id.ivBluetooth)
         wifiView = findViewById(R.id.wifiView)
         batteryView = findViewById(R.id.batteryView)
@@ -86,14 +89,21 @@ class SystemActionBar @JvmOverloads constructor(
         SystemStatusManager.init(context)
         
         job = viewScope.launch {
-            SystemStatusManager.statusFlow.collectLatest { status ->
-                tvClock.text = status.timeString
-                tvBatteryPct.text = "${status.batteryPercent}%"
-                
-                batteryView.setBatteryState(status.batteryPercent, status.isCharging)
-                wifiView.setSignalState(status.isWifiConnected, status.wifiSignalLevel)
-                
-                ivBluetooth.visibility = if (status.isBluetoothEnabled) View.VISIBLE else View.GONE
+            launch {
+                SystemStatusManager.statusFlow.collectLatest { status ->
+                    tvClock.text = status.timeString
+                    tvBatteryPct.text = "${status.batteryPercent}%"
+
+                    batteryView.setBatteryState(status.batteryPercent, status.isCharging)
+                    wifiView.setSignalState(status.isWifiConnected, status.wifiSignalLevel)
+
+                    ivBluetooth.visibility = if (status.isBluetoothEnabled) View.VISIBLE else View.GONE
+                }
+            }
+            launch {
+                LanServerManager.runningFlow.collectLatest { running ->
+                    ivLanServer.visibility = if (running) View.VISIBLE else View.GONE
+                }
             }
         }
     }
