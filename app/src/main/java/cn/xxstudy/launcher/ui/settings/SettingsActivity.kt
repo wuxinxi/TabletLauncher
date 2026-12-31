@@ -78,6 +78,15 @@ class SettingsActivity : AppCompatActivity() {
         setupThemeChips()
         refreshLanServerUi()
         refreshKnobState()
+        bindAppVersion()
+    }
+
+    private fun bindAppVersion() {
+        val info = packageManager.getPackageInfo(packageName, 0)
+        val versionName = info.versionName.orEmpty()
+        @Suppress("DEPRECATION")
+        val versionCode = info.versionCode
+        binding.tvAppVersion.text = "$versionName-$versionCode"
     }
 
     private fun setupNav() {

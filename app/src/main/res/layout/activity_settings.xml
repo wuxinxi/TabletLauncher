@@ -112,6 +112,21 @@
                     style="@style/SettingsNavLabel"
                     android:text="避让名单" />
             </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/tvAppVersion"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="4dp"
+                android:textColor="@color/settings_muted"
+                android:textSize="16sp" />
         </LinearLayout>
 
         <View
